@@ -160,6 +160,7 @@ body:not(.edit) .B .row:active .ar{background:var(--bg)}
 .C .top span:last-child{text-align:right;max-width:30em;word-break:keep-all;overflow-wrap:anywhere}
 .C .word{display:flex;flex-direction:column;justify-content:center;align-items:center;margin:0;min-width:0;white-space:pre;font-size:34vw;font-weight:900;line-height:.9;letter-spacing:-.085em;cursor:default}
 .C .ln{display:flex;justify-content:center}
+.C .word.go .ch{cursor:pointer}
 .C .ch{display:block;flex:none;overflow:hidden;padding:.1em .1em .24em 0;margin:-.08em -.1em -.18em 0}
 .C .ch span{display:block;animation:rise .9s var(--e) both;animation-delay:calc(var(--i)*.08s);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 .C .ch:hover span{transform:translateY(-.05em)}
@@ -299,8 +300,17 @@ function show(x){
  clearTimeout(wordBack);
  document.querySelectorAll('.C .it').forEach(o=>o.classList.toggle('on',o===x));
  say(x?x.dataset.word:P.name);
+ cur=x;$('.C .word')?.classList.toggle('go',!!x);
 }
-document.addEventListener('click',e=>{if(pinned&&!e.target.closest('.it')){pinned=null;show(null)}});
+let cur=null;
+/* 큰 글자(글자 부분만)를 눌러도 이동 */
+document.addEventListener('pointerover',e=>{if(e.target.closest?.('.C .word.go .ch'))clearTimeout(wordBack)});
+document.addEventListener('click',e=>{
+ if(!cur||!e.target.closest('.C .word.go .ch'))return;
+ const u=cur.dataset.go;
+ if(/^https?:/i.test(u))window.open(u,'_blank','noopener,noreferrer');else location.href=u;
+});
+document.addEventListener('click',e=>{if(pinned&&!e.target.closest('.it,.ch')){pinned=null;show(null)}});
 addEventListener('resize',()=>{if(pinned)show(pinned)});
 
 const pickTheme=e=>{
