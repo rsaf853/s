@@ -164,9 +164,20 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DP=[0,5,1,3,4]; /* 기본 체스말 순서: 폰, 나이트, 룩, 킹, 퀸 (0폰 1룩 2비숍 3킹 4퀸 5나이트) */
 const pad=n=>String(n).padStart(2,'0');
+/* 한글 도메인(한글.url 같은 형식)은 URL 파서가 xn--… 로 바꿔 버리므로, 보여줄 때는 다시 한글로 풀어 씀 */
+const puny=s=>{if(!/^xn--/i.test(s))return s;const inp=s.slice(4).toLowerCase(),out=[];let n=128,i=0,bias=72;
+ const adapt=(d,len,first)=>{d=first?Math.floor(d/700):d>>1;d+=Math.floor(d/len);let k=0;while(d>455){d=Math.floor(d/35);k+=36}return k+Math.floor(36*d/(d+38))};
+ const dig=c=>{const o=c.charCodeAt(0);return o-48<10?o-22:o-65<26?o-65:o-97<26?o-97:36};
+ let b=inp.lastIndexOf('-');if(b<0)b=0;else for(let j=0;j<b;j++)out.push(inp.charCodeAt(j));
+ for(let idx=b?b+1:0;idx<inp.length;){const old=i;let w=1;
+  for(let k=36;;k+=36){const d=dig(inp[idx++]);if(d>=36)throw 0;i+=d*w;const t=k<=bias?1:k>=bias+26?26:k-bias;if(d<t)break;w*=36-t}
+  bias=adapt(i-old,out.length+1,!old);n+=Math.floor(i/(out.length+1));i%=out.length+1;out.splice(i,0,n);i++}
+ return String.fromCodePoint(...out)};
+const dispH=h=>String(h||'').split('.').map(p=>{try{return puny(decodeURIComponent(p))}catch(e){return p}}).join('.');
+const dispU=u=>String(u||'').replace(/^([a-z][a-z0-9+.-]*:\/\/)([^/?#@]*@)?([^/?#:]+)/i,(m,pre,auth,host)=>pre+(auth||'')+dispH(host)); /* 편집 칸에서도 xn--… 가 아닌 한글 도메인으로 보이게 */
 /* 마우스 오버 시 주소창에 도메인까지만 보이게: href 는 도메인만, 누르는 순간 실제 주소로 바꿈 */
-const shortU=u=>{try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.origin:u}catch(e){return u}};
-const hostU=u=>{u=String(u||'').trim();try{const x=new URL(safe(u));if(/^https?:$/.test(x.protocol))return x.host.replace(/^www\./,'')}catch(e){}return u.replace(/^https?:\/\//,'').replace(/\/$/,'')}; /* 행에 마우스 올리면 보이는 주소: 도메인만 */
+const shortU=u=>{try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.protocol+'//'+dispH(x.hostname)+(x.port?':'+x.port:''):u}catch(e){return u}};
+const hostU=u=>{u=String(u||'').trim();try{const x=new URL(safe(u));if(/^https?:$/.test(x.protocol))return (dispH(x.hostname)+(x.port?':'+x.port:'')).replace(/^www\./,'')}catch(e){}return dispU(u).replace(/^https?:\/\//,'').replace(/\/$/,'')}; /* 행에 마우스 올리면 보이는 주소: 도메인만 */
 const goOn=e=>{const a=e.target.closest&&e.target.closest('a[data-go]');if(a)a.href=a.dataset.go};
 const goOff=e=>{const a=e.target.closest&&e.target.closest('a[data-go]');if(a)setTimeout(()=>{a.href=shortU(a.dataset.go)},0)};
 document.addEventListener('pointerdown',goOn,true);
@@ -210,7 +221,7 @@ function paint(){
    `<span class="tt" data-f="title"${c}>${esc(x.title)}</span><span class="ar">→</span>`+
    ((x.note||ed)?`<span class="nt" data-f="note"${c}>${esc(x.note)}</span>`:'')+
    (ed?'':`<span class="hu">${esc(hostU(x.url))}</span>`)+
-   (ed?`<span class="url" data-f="url" contenteditable="true">${esc(x.url)}</span><span class="ctl"><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="vis">${x.visible?'HIDE':'SHOW'}</button><button data-a="rm">DELETE</button><span class="pks">${[0,5,1,2,3,4].map(k=>`<button class="pk${(x.piece==null?DP[i%5]:x.piece)===k?' on':''}" data-a="pc" data-v="${k}" aria-label="piece ${k}" style="--pc:var(--p${k})"><i></i></button>`).join('')}<button class="pk${x.piece===-1?' on':''}" data-a="pc" data-v="-1" aria-label="no piece">×</button></span></span>`:'')+
+   (ed?`<span class="url" data-f="url" contenteditable="true">${esc(dispU(x.url))}</span><span class="ctl"><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="vis">${x.visible?'HIDE':'SHOW'}</button><button data-a="rm">DELETE</button><span class="pks">${[0,5,1,2,3,4].map(k=>`<button class="pk${(x.piece==null?DP[i%5]:x.piece)===k?' on':''}" data-a="pc" data-v="${k}" aria-label="piece ${k}" style="--pc:var(--p${k})"><i></i></button>`).join('')}<button class="pk${x.piece===-1?' on':''}" data-a="pc" data-v="-1" aria-label="no piece">×</button></span></span>`:'')+
    `</${tag}>`}).join('');
  $('#app').innerHTML=`<div class="B">
  <header class="hd${an}" style="--i:0">${hero}<div class="id">${av}<div class="who"><h1 class="nm" data-p="name"${c}>${esc(P.name)}</h1><div class="hdl" data-p="handle"${c}>${esc(P.handle)}</div></div></div>${dk}<p class="bio" data-p="bio"${c}>${esc(P.bio)}</p></header>
