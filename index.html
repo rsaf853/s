@@ -147,6 +147,41 @@ body:not(.edit) .B .row:hover .ar{background:var(--bg)}
 body:not(.edit) .B .row:active .ar{background:var(--bg)}
 @media(min-width:760px){body:not(.edit) .B .ar{width:31px;height:41px;justify-self:end}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.a{opacity:1;transform:none}}
+/* ============ 테마: 큰 이름 (시안 C) ============ */
+.C{--e:cubic-bezier(.2,.8,.2,1);min-height:100vh;display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:40px 5vw 84px;letter-spacing:-.05em}
+.C .top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;font-size:13px;color:var(--mut)}
+.C .top span:last-child{text-align:right;max-width:30em;word-break:keep-all;overflow-wrap:anywhere}
+.C .word{display:flex;justify-content:center;align-items:center;margin:0;min-width:0;white-space:pre;font-size:34vw;font-weight:900;line-height:.9;letter-spacing:-.085em;cursor:default}
+.C .ch{display:block;flex:none;overflow:hidden;padding:.02em .1em .06em 0;margin-right:-.1em}
+.C .ch span{display:block;animation:rise .9s var(--e) both;animation-delay:calc(var(--i)*.08s);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.C .ch:hover span{transform:translateY(-.05em)}
+.C .list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:28px}
+.C .it{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:18px 10px 20px;isolation:isolate;animation:up .7s var(--e) both;animation-delay:calc(var(--i)*.08s + .45s);transition:color .3s}
+.C .it::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--fg);z-index:-1;transition:height .35s var(--e)}
+.C .it:hover::before,.C .it:focus-visible::before,.C .it:active::before{height:100%}
+.C .it:hover,.C .it:focus-visible,.C .it:active{color:var(--bg)}
+.C .txt{min-width:0}
+.C .it b{display:block;font-size:30px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+.C .it small{display:grid;margin-top:6px;font-size:13px;color:var(--mut);word-break:keep-all;overflow-wrap:anywhere}
+.C .it:hover small,.C .it:focus-visible small,.C .it:active small{color:var(--bg);opacity:.7}
+.C .sw>span{grid-area:1/1;transition:opacity .2s}.C .sw .hu{opacity:0;font-weight:700}
+@media(hover:hover){.C .it:hover .nt{opacity:0}.C .it:hover .hu{opacity:1}}
+.C .it:focus-visible .nt{opacity:0}.C .it:focus-visible .hu{opacity:1}
+.C .mini{width:24px;height:31px;flex:none;background:var(--fg);-webkit-mask:var(--pc) center/contain no-repeat;mask:var(--pc) center/contain no-repeat;transform-origin:50% 100%;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.C .it:hover .mini,.C .it:focus-visible .mini,.C .it:active .mini{background:var(--bg);transform:rotate(-12deg) scale(1.25)}
+.C .ft{position:fixed;left:5vw;bottom:22px;z-index:10;padding:0}
+.C .lgf{position:fixed;left:5vw;bottom:58px;width:min(340px,90vw);margin:0;z-index:10}
+@keyframes rise{from{transform:translateY(105%)}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@media(min-width:760px){.C .word{font-size:min(36vw,58vh)}}
+@media(max-width:759px){.C .list{grid-template-columns:1fr}}
+/* ---- 테마 고르기 ---- */
+.th{position:fixed;right:16px;bottom:16px;z-index:15;display:flex;border:1px solid var(--fg);background:var(--bg)}
+.th[hidden],.edit .th{display:none}
+.th button{border:0;background:none;padding:7px 12px;font:700 11px var(--sans);letter-spacing:.08em;cursor:pointer}
+.th button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.B{padding-bottom:40px}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 /* 드래그·우클릭 금지 (편집 모드와 입력칸은 예외) */
 body:not(.edit){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body:not(.edit) img,body:not(.edit) a{-webkit-user-drag:none}
@@ -154,6 +189,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 </style></head><body>
 <div class="eb" id="eb"><span id="ebm">EDIT MODE</span><button id="sv">SAVE</button><button id="ex">EXIT</button><button id="lo">LOGOUT</button></div>
 <div id="app"></div>
+<nav class="th" id="th" aria-label="theme" hidden><button data-t="big">BIG</button><button data-t="list">LIST</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ===== 설정: Supabase 프로젝트의 URL / anon(public) key 를 넣으세요 ===== */
@@ -206,9 +242,63 @@ async function load(){
  gone=[];
 }
 
+/* ---- 테마: big(큰 이름) / list(이전 디자인). 처음 방문자 기본값은 DEF_THEME ---- */
+const DEF_THEME='big';
+let theme=DEF_THEME;
+try{const t=localStorage.getItem('e4c5-theme');if(t==='big'||t==='list')theme=t}catch(e){}
+
+const pieceOf=(x,i)=>x.piece==null?DP[i%5]:x.piece;
+const linkAttr=x=>{const u=safe(x.url),sh=shortU(u);return ` href="${esc(sh)}"${sh!==u?` data-go="${esc(u)}"`:''}${/^https?:/i.test(u)?' target="_blank" rel="noopener noreferrer"':''}`};
+const loginHTML=()=>`<footer class="ft"><button class="lg" id="lg" aria-label="login">${logged?'#e4c5':'#e4e5'}</button></footer>
+ <div class="lgf${lgOpen&&!logged?' on':''}" id="lgf"><form class="ug" id="uf" autocomplete="off"><input type="email" placeholder="email" aria-label="email"><input type="password" placeholder="password" aria-label="password"><button aria-label="login">→</button></form><p class="er" id="er">${esc(lgErr)}</p></div>`;
+
+/* 큰 글자: 링크에 올리면 그 링크 이름으로 바뀜. 폭을 넘으면 자동 축소 */
+let wordNow='',wordBack;
+function say(t){
+ clearTimeout(wordBack);
+ const word=$('.C .word');
+ if(!word||t===wordNow)return;
+ wordNow=t;
+ word.style.height='';word.style.fontSize='';
+ word.replaceChildren(...[...(t||' ')].map((ch,i)=>{
+  const o=document.createElement('span'),n=document.createElement('span');
+  o.className='ch';o.style.setProperty('--i',i*.45);n.textContent=ch;o.append(n);return o;
+ }));
+ const size=parseFloat(getComputedStyle(word).fontSize),full=size*.98;
+ const w=[...word.children].reduce((a,c)=>a+c.offsetWidth+parseFloat(getComputedStyle(c).marginRight),0);
+ if(w>word.clientWidth)word.style.fontSize=size*word.clientWidth/w*.97+'px';
+ word.style.height=full+'px';
+}
+const refit=()=>{wordNow=null;say(P.name)};
+addEventListener('resize',refit);
+document.fonts&&document.fonts.ready.then(refit);
+
+function paintBig(){
+ const items=L.map((x,i)=>{const k=pieceOf(x,i);
+  return `<a class="it" style="--i:${i}${x.visible?'':';opacity:.4'}" data-title="${esc(x.title)}"${linkAttr(x)}><span class="txt"><b>${esc(x.title)}</b><small class="sw"><span class="nt">${esc(x.note)}</span><span class="hu">${esc(hostU(x.url))}</span></small></span>${k<0?'':`<i class="mini" style="--pc:var(--p${k})"></i>`}</a>`}).join('');
+ $('#app').innerHTML=`<div class="C"><div class="top"><span>${esc(P.handle)}</span><span>${esc(P.bio)}</span></div><h1 class="word" aria-label="${esc(P.name)}"></h1><div class="list">${items}</div>${loginHTML()}</div>`;
+ refit();
+ document.querySelectorAll('.C .it').forEach(x=>{
+  const on=()=>say(x.dataset.title);
+  const off=()=>{clearTimeout(wordBack);wordBack=setTimeout(()=>say(P.name),250)};
+  x.addEventListener('pointerenter',on);x.addEventListener('focus',on);
+  x.addEventListener('pointerleave',off);x.addEventListener('blur',off);x.addEventListener('pointercancel',off);
+ });
+}
+
+$('#th').onclick=e=>{
+ const b=e.target.closest('[data-t]');if(!b||b.dataset.t===theme)return;
+ theme=b.dataset.t;try{localStorage.setItem('e4c5-theme',theme)}catch(err){}
+ first=true;paint();scrollTo(0,0);
+};
+
 function paint(){
  document.body.classList.toggle('edit',editing);
  document.title='e4c5';
+ $('#th').hidden=false;
+ document.querySelectorAll('#th button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===theme));
+ /* 편집은 목록 화면에서 */
+ if(theme==='big'&&!editing){paintBig();first=false;return}
  const ed=editing,an=first?' a':'',c=ed?' contenteditable="true"':'';
  const avIn=P.avatar_url?(P.avatar_dark_url?`<picture><source media="(prefers-color-scheme: dark)" srcset="${esc(P.avatar_dark_url)}"><img src="${esc(P.avatar_url)}" alt=""></picture>`:`<img src="${esc(P.avatar_url)}" alt="">`):'PHOTO';
  const dk=ed?`<div class="dk"><label class="hup">LIGHT PHOTO<input type="file" accept="image/*" hidden data-up="avatar_url"></label> <label class="hup">DARK PHOTO<input type="file" accept="image/*" hidden data-up="avatar_dark_url"></label>${P.avatar_dark_url?' <button class="hup" data-a="rmdk">REMOVE DARK</button>':''}</div>`:'';
@@ -226,8 +316,7 @@ function paint(){
  $('#app').innerHTML=`<div class="B">
  <header class="hd${an}" style="--i:0">${hero}<div class="id">${av}<div class="who"><h1 class="nm" data-p="name"${c}>${esc(P.name)}</h1><div class="hdl" data-p="handle"${c}>${esc(P.handle)}</div></div></div>${dk}<p class="bio" data-p="bio"${c}>${esc(P.bio)}</p></header>
  <main><div class="lab${an}" style="--i:1"><span>${pad(L.length)}</span></div>${rows}<button class="add" data-a="add">+ ADD LINK</button></main>
- <footer class="ft"><button class="lg" id="lg" aria-label="login">${logged?'#e4c5':'#e4e5'}</button></footer>
- <div class="lgf${lgOpen&&!logged?' on':''}" id="lgf"><form class="ug" id="uf" autocomplete="off"><input type="email" placeholder="email" aria-label="email"><input type="password" placeholder="password" aria-label="password"><button aria-label="login">→</button></form><p class="er" id="er">${esc(lgErr)}</p></div>
+ ${loginHTML()}
  </div>`;
  first=false;
 }
