@@ -180,11 +180,6 @@ body:not(.edit) .B .row:active .ar{background:var(--bg)}
 @keyframes up{from{opacity:0;transform:translateY(14px)}}
 @media(min-width:760px){.C .word{font-size:min(36vw,58vh)}}
 @media(max-width:759px){.C .list{grid-template-columns:1fr}}
-/* ---- 테마 고르기 ---- */
-.th{position:fixed;right:16px;bottom:16px;z-index:15;display:flex;border:1px solid var(--fg);background:var(--bg)}
-.th[hidden],.edit .th{display:none}
-.th button{border:0;background:none;padding:7px 12px;font:700 11px var(--sans);letter-spacing:.08em;cursor:pointer}
-.th button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
 .B{padding-bottom:40px}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 /* 드래그·우클릭 금지 (편집 모드와 입력칸은 예외) */
@@ -194,7 +189,6 @@ input,textarea{-webkit-user-select:text;user-select:text}
 </style></head><body>
 <div class="eb" id="eb"><span id="ebm">EDIT MODE</span><span class="seg" aria-label="theme"><button data-t="big">BIG</button><button data-t="list">LIST</button></span><button id="sv">SAVE</button><button id="ex">EXIT</button><button id="lo">LOGOUT</button></div>
 <div id="app"></div>
-<nav class="th" id="th" aria-label="theme" hidden><button data-t="big">BIG</button><button data-t="list">LIST</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ===== 설정: Supabase 프로젝트의 URL / anon(public) key 를 넣으세요 ===== */
@@ -293,17 +287,15 @@ function paintBig(){
 const pickTheme=e=>{
  const b=e.target.closest('[data-t]');if(!b||b.dataset.t===theme)return;
  theme=b.dataset.t;try{localStorage.setItem('e4c5-theme',theme)}catch(err){}
- if(editing){document.querySelectorAll('#th button,.eb .seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===theme));return}
+ if(editing){document.querySelectorAll('.eb .seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===theme));return}
  first=true;paint();scrollTo(0,0);
 };
-$('#th').onclick=pickTheme;
 document.querySelector('.eb .seg').onclick=pickTheme;
 
 function paint(){
  document.body.classList.toggle('edit',editing);
  document.title='e4c5';
- $('#th').hidden=!logged; /* 아래 테마 토글은 로그인한 관리자만 */
- document.querySelectorAll('#th button,.eb .seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===theme));
+ document.querySelectorAll('.eb .seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===theme));
  /* 편집은 목록 화면에서. 방문자는 항상 기본 테마 */
  if((logged?theme:DEF_THEME)==='big'&&!editing){paintBig();first=false;return}
  const ed=editing,an=first?' a':'',c=ed?' contenteditable="true"':'';
