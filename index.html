@@ -288,10 +288,10 @@ function paintBig(){
  refit();
  pinned=null;
  document.querySelectorAll('.C .it').forEach(x=>{
-  x.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(x)});
-  x.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){clearTimeout(wordBack);wordBack=setTimeout(()=>show(pinned),250)}});
+  /* desktop: hover keeps that screen after the mouse leaves; one click opens the link */
+  x.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){pinned=x;show(x)}});
   x.addEventListener('focus',()=>{if(x.matches(':focus-visible'))show(x)});
-  /* 1st click: show the description, 2nd click: open the link */
+  /* touch/keyboard: 1st tap shows the description, 2nd opens the link */
   x.addEventListener('click',e=>{if(pinned!==x){e.preventDefault();pinned=x;show(x)}});
  });
 }
